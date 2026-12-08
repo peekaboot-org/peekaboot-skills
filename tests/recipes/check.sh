@@ -147,17 +147,17 @@ wait_for_events 2 'data:{"level":1,' 'level-1 rollups' 180
 
 run_all populated
 
-# log-search.populated forbids org.peekaboot loggers on the pages its recipe reads with q=timeout.
-# That proves the q filter only while the same two pages without q hold such a line.
+# log-search.populated forbids the app's "sync skipped" WARN on the pages its recipe reads with
+# q=timeout. That proves the q filter only while the same two pages without q hold that line.
 unfiltered=$(curl -s --max-time 10 -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN')
 cursor=$(jq -r '.next // empty' <<< "$unfiltered")
-loggers=$(jq -r '.logs[].logger' <<< "$unfiltered")
+messages=$(jq -r '.logs[].message' <<< "$unfiltered")
 if [ -n "$cursor" ]; then
-  loggers+=$'\n'$(curl -s --max-time 10 -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN' \
-    --data-urlencode "cursor=$cursor" | jq -r '.logs[].logger')
+  messages+=$'\n'$(curl -s --max-time 10 -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN' \
+    --data-urlencode "cursor=$cursor" | jq -r '.logs[].message')
 fi
-if ! grep -q '^org\.peekaboot\.' <<< "$loggers"; then
-  echo "no org.peekaboot WARN line without q=timeout, so log-search.populated proves nothing" >&2
+if ! grep -q '^Supplier feed sync skipped$' <<< "$messages"; then
+  echo "no 'sync skipped' WARN line without q=timeout, so log-search.populated proves nothing" >&2
   exit 1
 fi
 

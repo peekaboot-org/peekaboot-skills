@@ -18,6 +18,8 @@ class InventoryController {
         for (int supplier = 1; supplier <= SUPPLIERS; supplier++) {
             log.warn("Supplier {} sync timeout", supplier);
         }
+        // Its own WARN without "timeout", so check.sh can prove the recipe's q filter drops it.
+        log.warn("Supplier feed sync skipped");
         return "synced";
     }
 }
