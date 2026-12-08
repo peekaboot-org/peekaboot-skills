@@ -110,6 +110,8 @@ wait_for_events() {
   exec 3< <(curl -sN --max-time "$seconds" "$BASE/peekaboot/api/insights/stream")
   stream=$!
   while [ "$seen" -lt "$want" ] && IFS= read -r line <&3; do
+    # Spring 7.1 writes "data: {" where 7.0 wrote "data:{". Both are valid SSE.
+    line=${line/#data: /data:}
     case "$line" in
       "$prefix"*) seen=$((seen + 1)) ;;
     esac
