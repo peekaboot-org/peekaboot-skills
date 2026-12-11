@@ -23,6 +23,6 @@ if [ -z "$T" ]; then echo 'No route has a slow trace.'
 else curl -s "$BASE/peekaboot/api/traces/$T" | jq '.summary | {durationMs, hotspots, issues: [.issues[] | {type, message}]}'; fi
 ```
 
-A trace is slow at 1000 ms by default (`peekaboot.tracing.slow-trace-threshold-ms`). A failing
-route's `latestErrorTraceId` reads the same way; [debug-a-500.md](debug-a-500.md) covers its
-cause.
+A trace is slow at 1000 ms by default (`peekaboot.tracing.slow-trace-threshold`,
+`slow-trace-threshold-ms` before 1.7.0). A failing route's `latestErrorTraceId` reads the same
+way; [debug-a-500.md](debug-a-500.md) covers its cause.
