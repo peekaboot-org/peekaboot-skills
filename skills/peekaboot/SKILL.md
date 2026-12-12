@@ -41,7 +41,12 @@ context path and servlet path, so put only scheme, host and port in front of it,
 `/peekaboot/api/openapi.json` describes every parameter, response and problem body. A
 connection error means nothing answers at `BASE`. A `404` most often means `BASE` lacks the
 context path or servlet path. Otherwise Peekaboot is off there, or the application runs a
-Peekaboot older than this API.
+Peekaboot older than this API. A `403` on a local run means Peekaboot took the request for one from another
+machine. That includes a different computer, a dev container's published port, a `BASE` with the
+machine's name or LAN address in place of `localhost`, and a request a proxy relays. Call
+`http://localhost:<port>` on the machine the application runs on, or go through an SSH tunnel to
+that machine's `localhost`. Never change the application's Peekaboot settings to get past a
+`403`. That opens Peekaboot to the network, so leave the choice to the user.
 
 ## Authentication
 
@@ -73,7 +78,7 @@ An endpoint refuses a parameter it does not take with a `400` whose `detail` lis
 does take. Read `detail` and correct the call. A typo never returns the unfiltered list.
 
 A jq error `Cannot iterate over null` means the call answered a problem body, such as this
-`400`, a `401` or a `404`, so rerun the curl alone to read its status.
+`400`, a `401`, a `403` or a `404`, so rerun the curl alone to read its status.
 
 ## Recipes
 

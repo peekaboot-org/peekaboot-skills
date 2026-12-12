@@ -46,7 +46,7 @@ TRACES = {
         orphans=[span("o", children=[span("b", {"type": EXCEPTION, "stackTrace": stack("Orphan")})])]),
     "request-succeeded": trace(None, span("a")),
 }
-STATUSES = {"trace-read-401": 401, "trace-read-404": 404, "trace-read-other-status": 503}
+STATUSES = {"trace-read-401": 401, "trace-read-403": 403, "trace-read-404": 404, "trace-read-other-status": 503}
 
 
 class Handler(BaseHTTPRequestHandler):

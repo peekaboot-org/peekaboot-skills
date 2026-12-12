@@ -37,6 +37,7 @@ else
               end)' <<<"$TRACE" ;;
       000) echo "Nothing answered at $BASE when reading the trace." ;;
       401) echo 'The trace read answered 401, so add credentials as Authentication in SKILL.md says.' ;;
+      403) echo 'The trace read answered 403, so call Peekaboot from its own machine as SKILL.md says.' ;;
       404) echo "The trace read answered 404, so Peekaboot does not hold trace $T. Newer traces may have evicted it." ;;
       *) echo "The trace read answered $STATUS." ;;
     esac
@@ -50,7 +51,7 @@ about ten seconds. If it still reads `false`, run the block again.
 `cause` names the exception, its message and the application frame it came from. Its stack
 trace follows, from the span that threw or from the ERROR log line that recorded it. A cause
 without a stack trace gets one line saying what it is instead. `cause` is `null` when nothing
-in the trace failed. A failed connection, a 401 and a 404 each print their own line, so a
+in the trace failed. A failed connection, a 401, a 403 and a 404 each print their own line, so a
 `null` always comes from a trace Peekaboot read.
 
 Peekaboot never records requests under `/peekaboot/`, `/actuator/`, `/static/`, `/webjars/` and
