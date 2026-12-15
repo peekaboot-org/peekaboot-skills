@@ -23,6 +23,12 @@ if [ -z "$T" ]; then echo 'No route has a slow trace.'
 else curl -s "$BASE/peekaboot/api/traces/$T" | jq '.summary | {durationMs, hotspots, issues: [.issues[] | {type, message}]}'; fi
 ```
 
+From 1.7.0 an issue can also be `VALIDATION_FAILED` with severity `info` and unit `errors`. It marks
+a form submit that failed validation without throwing an exception. The issue sits on the handler
+span, whose `peekaboot.validation.objects`, `.error-count`, `.fields` and `.codes` tags name the
+objects, the number of errors, the fields and the error codes. It is the visitor's mistake handled,
+never a failure, so don't count it as one.
+
 A trace is slow at 1000 ms by default (`peekaboot.tracing.slow-trace-threshold`,
 `slow-trace-threshold-ms` before 1.7.0). A failing route's `latestErrorTraceId` reads the same
 way; [debug-a-500.md](debug-a-500.md) covers its cause.
