@@ -1,0 +1,3 @@
+# Peekaboot 1.6.0 traces a static file that loads; 1.7.0 does not, so these lines become ^No Server-Timing header with the bump.
+"status": 200
+"outcome": "OK"

@@ -1,6 +1,6 @@
 # Debug a failing request
 
-Every response from the application names its trace in a `Server-Timing` header. Set `REQUEST`
+A response Peekaboot traced names its trace in a `Server-Timing` header. Set `REQUEST`
 to the path that failed, then read the trace's cause and its stack trace. The block sends the
 request again as a GET without a body. Do that only on a local run and for a request that
 changes nothing. On a deployment, or for a POST, PUT or DELETE, find the trace in the error
@@ -66,7 +66,8 @@ in the trace failed. A failed connection, a 401, a 403 and a 404 each print thei
 `null` always comes from a trace Peekaboot read.
 
 Peekaboot never records requests under `/peekaboot/`, `/actuator/`, `/static/`, `/webjars/` and
-`/error/`, so their responses carry no header.
+`/error/`, so their responses carry no header. From 1.7.0 neither does a static file that loads, a
+`304` included. A missing file's `404` is still traced.
 
 For failures you did not trigger yourself, the error digest lists every one the traces showed,
 seen latest first:

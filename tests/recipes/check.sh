@@ -189,6 +189,7 @@ wait_for_events 2 'data:{"level":1,' 'level-1 rollups' 180
 run_all populated
 REQUEST=/no-such-page run_one debug-a-500 not-found
 REQUEST='/orders/new?quantity=many' run_one debug-a-500 invalid-form
+REQUEST=/catalog.css run_one debug-a-500 static-file
 
 # A stale credential pair in the environment must not break a block against an open Peekaboot.
 if [ "$mode" = open ]; then
