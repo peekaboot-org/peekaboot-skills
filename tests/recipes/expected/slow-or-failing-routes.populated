@@ -13,3 +13,7 @@
 # The route's own traces, newest first.
 "status": 500
 "outcome": "ERROR"
+# The slow trace's span tree: the root, its handler child indented, the dashboard link.
+^http get /reports/monthly 1[0-9]{3} ms, self [0-9]+ ms span [0-9a-f]{16}$
+^  ReportController\.monthly 1[0-9]{3} ms, self 1[0-9]{3} ms \[VERY_SLOW\] span [0-9a-f]{16}$
+^Dashboard: http://localhost:8090/shop/peekaboot/#traces/[0-9a-f]{32}/spans$

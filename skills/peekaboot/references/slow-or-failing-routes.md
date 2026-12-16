@@ -27,6 +27,45 @@ if [ -z "$T" ]; then echo 'No route has a slow trace.'
 else peekaboot_curl "$BASE/peekaboot/api/traces/$T" | jq '.summary | {durationMs, hotspots, issues: [.issues[] | {type, message}]}'; fi
 ```
 
+Print that trace's span tree, one line per span, with the statement of a database span under
+it. Set `T` to another trace id to read that trace instead:
+
+```bash
+BASE=${BASE:-http://localhost:8080}
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+T=${T:-$(peekaboot_curl "$BASE/peekaboot/api/routes" | jq -r '[.routes[] | select(.latestSlowTraceId)] | max_by(.p95Ms) | .latestSlowTraceId // empty')}
+if [ -z "$T" ]; then echo 'No trace to read. Set T to a trace id.'
+else
+  peekaboot_curl "$BASE/peekaboot/api/traces/$T" | jq -r '
+    def show($depth): ("  " * $depth) as $pad
+      | $pad + "\(.name) \(.durationMs) ms, self \(.selfMs) ms"
+        + (if .status == "ERROR" then ", ERROR" else "" end)
+        + (if (.issues | length) > 0 then " [\([.issues[].type] | unique | join(","))]" else "" end)
+        + " span \(.spanId)",
+        (select(.statement) | $pad + "  SQL: \(.statement.text)"
+          + ((.statement.parameters | length) + .statement.omittedParameterSets
+             | if . > 0 then " (\(.) parameter set(s))" else "" end)),
+        (.children[] | show($depth + 1));
+    .data | (if .rootSpan then [.rootSpan] else .orphans end)[] | show(0)'
+  echo "Dashboard: $BASE/peekaboot/#traces/$T/spans"
+fi
+```
+
+Add `?span=<spanId>` to the dashboard link to open the trace on that span (Peekaboot 1.7.0 and
+later), and give the user that link.
+
+A JDBC `connection` span's `selfMs` is its wait for the pool plus the time after its last commit
+or rollback. The work inside the transaction, apart from its statements, counts for the span that
+held the connection, so that span carries the hotspot. This holds from 1.7.0. Before it, a `connection` span counted the
+whole time it was held as its own.
+
+An empty `parameters` list on a deployment means bind values are off there, not that the
+statement had none. From 1.7.0 they are off on a deployment unless
+`peekaboot.tracing.bind-parameters.enabled=true`.
+
+A `?` in `text` is a placeholder or a literal Peekaboot masked, never the value. From 1.7.0
+every statement's literals read `?`.
+
 From 1.7.0 an issue can also be `VALIDATION_FAILED`, the visitor's mistake handled and never
 a failure. [debug-a-500.md](debug-a-500.md) describes it.
 

@@ -65,6 +65,9 @@ without a stack trace gets one line saying what it is instead. `cause` is `null`
 in the trace failed. A failed connection, a 401, a 403 and a 404 each print their own line, so a
 `null` always comes from a trace Peekaboot read.
 
+From 1.7.0 an error page that shows only the status and the path means Peekaboot's guard withholds
+the detail from the visitor. The trace holds the exception, so read it with the block above.
+
 Peekaboot never records requests under `/peekaboot/`, `/actuator/`, `/static/`, `/webjars/` and
 `/error/`, so their responses carry no header. From 1.7.0 neither does a static file that loads, a
 `304` included. A missing file's `404` is still traced.

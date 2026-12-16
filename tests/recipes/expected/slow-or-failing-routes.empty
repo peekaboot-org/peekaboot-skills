@@ -3,3 +3,5 @@
 ^No route has a slow trace\.$
 # A route nothing has traced yet.
 ^No trace of /orders/\{id\}\.$
+# The span tree of a trace nothing has made.
+^No trace to read\.

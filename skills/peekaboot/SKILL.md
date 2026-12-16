@@ -96,6 +96,6 @@ Each reference sets its own variables and says what an empty answer means. Run e
 one command.
 
 - A request fails, answers 4xx or 500: [references/debug-a-500.md](references/debug-a-500.md)
-- Something is slow, or you need the routes that fail most: [references/slow-or-failing-routes.md](references/slow-or-failing-routes.md)
+- Something is slow, you need the routes that fail most, or a trace's span tree and its SQL: [references/slow-or-failing-routes.md](references/slow-or-failing-routes.md)
 - CPU, memory, pool or error rate over time, restarts and deployments: [references/health-over-time.md](references/health-over-time.md)
 - Find log lines by level, text, logger or trace: [references/log-search.md](references/log-search.md)
