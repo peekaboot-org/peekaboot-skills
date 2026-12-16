@@ -1,0 +1,6 @@
+# A 4xx stays OK with no cause, and its CLIENT_ERROR issue carries the status.
+"status": 404
+"outcome": "OK"
+"cause": null
+"type": "CLIENT_ERROR"
+!^The cause is

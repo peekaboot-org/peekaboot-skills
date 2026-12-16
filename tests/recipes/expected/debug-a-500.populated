@@ -8,3 +8,5 @@ at com\.example\.shop\.OrderController\.order
 # The error digest after the traffic.
 "route": "/orders/\{id\}"
 "traceAvailable": true
+# The response status of the request.
+"status": 500

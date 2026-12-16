@@ -1,0 +1,5 @@
+# A form shown again with errors answers 200 and fails nothing. Peekaboot 1.6.0 has no
+# VALIDATION_FAILED issue, so its line is owed at the 1.7.0 bump.
+"status": 200
+"outcome": "OK"
+"cause": null

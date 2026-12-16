@@ -130,6 +130,11 @@ run_all() {
   done
 }
 
+# run_one <reference name> <expectation suffix>, with REQUEST from the caller's environment
+run_one() {
+  "$repo/tests/recipes/run.sh" "$skill/references/$1.md" "$expected/$1.$2"
+}
+
 # Before any traffic. A recipe that takes a request gets one Peekaboot never records.
 export REQUEST=/peekaboot/api
 run_all empty
@@ -174,12 +179,16 @@ expect_status 500 /orders/42
 expect_status 500 /orders/42
 expect_status 200 /reports/monthly
 expect_status 200 /inventory/sync
+expect_status 404 /no-such-page
+expect_status 200 '/orders/new?quantity=many'
 
 # Level 1 of the insights data takes a sample a minute. By the second rollup after the traffic,
 # a level-1 sample holds it and every span of it has been exported.
 wait_for_events 2 'data:{"level":1,' 'level-1 rollups' 180
 
 run_all populated
+REQUEST=/no-such-page run_one debug-a-500 not-found
+REQUEST='/orders/new?quantity=many' run_one debug-a-500 invalid-form
 
 # A stale credential pair in the environment must not break a block against an open Peekaboot.
 if [ "$mode" = open ]; then

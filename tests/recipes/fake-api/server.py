@@ -21,9 +21,13 @@ def error_log(span_id, message, stack_trace=None):
     return {"spanId": span_id, "level": "ERROR", "message": message, "stackTrace": stack_trace}
 
 
-def trace(cause, root, orphans=(), logs=(), complete=True):
+def trace(cause, root, orphans=(), logs=(), complete=True, status=500):
     return {
-        "summary": {"complete": complete, "outcome": "ERROR" if cause else "OK", "cause": cause, "reasons": []},
+        "summary": {
+            "complete": complete, "outcome": "ERROR" if cause else "OK", "cause": cause, "reasons": [],
+            "request": {"method": "GET", "path": "/orders/42", "route": "/orders/{id}", "statusCode": status},
+            "issues": [],
+        },
         "data": {"rootSpan": root, "orphans": list(orphans), "logs": list(logs)},
     }
 
@@ -45,7 +49,7 @@ TRACES = {
     "cause-in-orphan": trace(
         cause(EXCEPTION, "boom", "b"), None, complete=False,
         orphans=[span("o", children=[span("b", {"type": EXCEPTION, "stackTrace": stack("Orphan")})])]),
-    "request-succeeded": trace(None, span("a")),
+    "request-succeeded": trace(None, span("a"), status=200),
 }
 TRACES["guarded"] = TRACES["errors-redirect"] = TRACES["cause-logged-with-stack"]
 # run-test.sh exports these for the guarded cases.

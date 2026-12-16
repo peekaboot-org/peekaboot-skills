@@ -1,4 +1,4 @@
-# Debug a 500
+# Debug a failing request
 
 Every response from the application names its trace in a `Server-Timing` header. Set `REQUEST`
 to the path that failed, then read the trace's cause and its stack trace. The block sends the
@@ -25,7 +25,7 @@ else
     done
     case $STATUS in
       200)
-        jq '.summary | {complete, outcome, cause, reasons}' <<<"$TRACE"
+        jq '.summary | {complete, outcome, status: .request.statusCode, cause, reasons, issues: [.issues[] | {type, message}]}' <<<"$TRACE"
         jq -r '.summary.cause as $c | select($c)
           | [.data | .. | objects | select(has("children") and .spanId == $c.spanId)] as $spans
           | first(
@@ -49,6 +49,15 @@ fi
 
 `complete` is `false` while the trace's spans are still arriving, so the block asks again for
 about ten seconds. If it still reads `false`, run the block again.
+
+`status` is the response status, `null` for a trace whose root is no HTTP request. A 4xx keeps
+`outcome` `OK` and `cause` `null`, and its `CLIENT_ERROR` issue carries the status.
+
+From 1.7.0 a form shown again with validation errors answers 200 with a `VALIDATION_FAILED`
+issue of severity `info` and unit `errors`. The issue sits on the handler span, whose
+`peekaboot.validation.objects`, `.error-count`, `.fields` and `.codes` tags name the objects, the
+number of errors, the fields and the error codes. It is the visitor's mistake handled, never a
+failure, so don't count it as one.
 
 `cause` names the exception, its message and the application frame it came from. Its stack
 trace follows, from the span that threw or from the ERROR log line that recorded it. A cause

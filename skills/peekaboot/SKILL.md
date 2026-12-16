@@ -95,7 +95,7 @@ such as the application's own login, so send the credentials it expects.
 Each reference sets its own variables and says what an empty answer means. Run each block as
 one command.
 
-- A request fails or answers 500: [references/debug-a-500.md](references/debug-a-500.md)
+- A request fails, answers 4xx or 500: [references/debug-a-500.md](references/debug-a-500.md)
 - Something is slow, or you need the routes that fail most: [references/slow-or-failing-routes.md](references/slow-or-failing-routes.md)
 - CPU, memory, pool or error rate over time, restarts and deployments: [references/health-over-time.md](references/health-over-time.md)
 - Find log lines by level, text, logger or trace: [references/log-search.md](references/log-search.md)

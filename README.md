@@ -55,7 +55,7 @@ Marketplace installs follow the default branch, `main`.
 
 ## What it covers
 
-- Debug a 500: the request's trace, its cause and stack trace, and the error digest.
+- Debug a failing request: the request's status, issues, cause and stack trace, and the error digest.
 - Find slow or failing routes: the route list and a slow trace's hotspots and issues.
 - Read health over time: the problems the metric history shows, and restarts.
 - Search the logs: by level, text, logger or trace, page by page.
