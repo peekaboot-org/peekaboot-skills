@@ -187,6 +187,8 @@ expect_status 200 '/orders/new?quantity=many'
 wait_for_events 2 'data:{"level":1,' 'level-1 rollups' 180
 
 run_all populated
+# STATUS is the one recipe variable that adds a curl flag, and zsh does not split it like bash.
+STATUS=500 run_one slow-or-failing-routes populated
 REQUEST=/no-such-page run_one debug-a-500 not-found
 REQUEST='/orders/new?quantity=many' run_one debug-a-500 invalid-form
 REQUEST=/catalog.css run_one debug-a-500 static-file

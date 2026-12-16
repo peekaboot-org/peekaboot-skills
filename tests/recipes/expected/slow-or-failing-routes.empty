@@ -1,3 +1,5 @@
 # The route list before any traffic.
 ^\[\]$
 ^No route has a slow trace\.$
+# A route nothing has traced yet.
+^No trace of /orders/\{id\}\.$

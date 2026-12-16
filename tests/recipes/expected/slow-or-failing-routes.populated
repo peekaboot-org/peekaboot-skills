@@ -6,3 +6,10 @@
 "durationMs": 1[0-9]{3}
 "selfMs": 1[0-9]{3}
 "type": "VERY_SLOW"
+# The 404 traffic lands on the catch-all route, and the route list counts it as a client error.
+"route": "/\*\*"
+"CLIENT_ERROR": [1-9]
+"VERY_SLOW": [1-9]
+# The route's own traces, newest first.
+"status": 500
+"outcome": "ERROR"
