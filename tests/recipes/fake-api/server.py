@@ -2,6 +2,7 @@
 
 Binds a port the system picks and prints it once listening.
 """
+import base64
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -46,13 +47,24 @@ TRACES = {
         orphans=[span("o", children=[span("b", {"type": EXCEPTION, "stackTrace": stack("Orphan")})])]),
     "request-succeeded": trace(None, span("a")),
 }
+TRACES["guarded"] = TRACES["errors-redirect"] = TRACES["cause-logged-with-stack"]
+# run-test.sh exports these for the guarded cases.
+CREDENTIALS = "Basic " + base64.b64encode(b"agent:p@ss word$:x").decode()
 STATUSES = {"trace-read-401": 401, "trace-read-403": 403, "trace-read-404": 404, "trace-read-other-status": 503}
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         case, _, path = self.path.lstrip("/").partition("/")
-        if path.startswith("peekaboot/api/traces/"):
+        authorization = self.headers.get("Authorization")
+        if case == "guarded" and path.startswith("peekaboot/api/") and authorization != CREDENTIALS:
+            self.reply(401, {"status": 401})
+        elif case == "errors-redirect" and path.startswith("peekaboot/api/errors"):
+            self.send_response(302)
+            self.send_header("Location", "/login")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif path.startswith("peekaboot/api/traces/"):
             # Returning without a reply closes the connection, which curl reports as status 000.
             if case == "trace-read-000":
                 return
@@ -60,6 +72,9 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(status, TRACES[case] if status == 200 else {"status": status})
         elif path.startswith("peekaboot/api/errors"):
             self.reply(200, {"errors": []})
+        elif case == "guarded" and authorization:
+            # The application never gets Peekaboot's credentials.
+            self.reply(400, {})
         else:
             status = 200 if case == "request-succeeded" else 500
             self.reply(status, {}, f'trace;desc="00-{TRACE_ID}-0123456789abcdef-01"')

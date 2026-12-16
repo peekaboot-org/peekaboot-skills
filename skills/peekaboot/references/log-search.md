@@ -6,7 +6,8 @@ by `level` (that level and every one above it), `q` (text in the message or stac
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
-curl -s -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN' --data-urlencode 'q=timeout' \
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+peekaboot_curl -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN' --data-urlencode 'q=timeout' \
   | jq '.logs[] | {timestamp, level, logger, message, traceId}'
 ```
 
@@ -17,9 +18,10 @@ after it. Send it back as `cursor` with the same filters. On the last page `next
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
-NEXT=$(curl -s -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN' --data-urlencode 'q=timeout' \
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+NEXT=$(peekaboot_curl -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN' --data-urlencode 'q=timeout' \
   | jq -r '.next // empty')
 if [ -z "$NEXT" ]; then echo 'That was the last page.'
-else curl -s -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN' --data-urlencode 'q=timeout' \
+else peekaboot_curl -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN' --data-urlencode 'q=timeout' \
   --data-urlencode "cursor=$NEXT" | jq '{next, logs: [.logs[] | {timestamp, level, logger, message, traceId}]}'; fi
 ```

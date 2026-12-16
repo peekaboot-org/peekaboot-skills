@@ -1,0 +1,4 @@
+# The digest block's curl fails loudly where nothing listens.
+curl: \(7\) Failed to connect
+# The first block says so before the digest block fails.
+>^Nothing answered at http://127\.0\.0\.1:1, so check BASE as SKILL\.md describes\.$

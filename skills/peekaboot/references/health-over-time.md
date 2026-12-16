@@ -5,7 +5,8 @@ finest tick, each higher level a coarser window:
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
-curl -s "$BASE/peekaboot/api/insights/config" | jq '.levels'
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+peekaboot_curl "$BASE/peekaboot/api/insights/config" | jq '.levels'
 ```
 
 The data at a level summarises each metric over a window and names the problems it shows, such
@@ -13,7 +14,8 @@ as CPU running high or connections waiting for the pool:
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
-curl -s -G "$BASE/peekaboot/api/insights/data" --data-urlencode 'level=1' | jq '{level, count, problems}'
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+peekaboot_curl -G "$BASE/peekaboot/api/insights/data" --data-urlencode 'level=1' | jq '{level, count, problems}'
 ```
 
 `count` is the number of samples. Level 1 takes one a minute by default, so `count: 0` means the
@@ -30,10 +32,11 @@ with `timestamps` and holding null for a gap. Print one series' per-sample max b
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
 SERIES=${SERIES:-cpu.process}
 SINCE=${SINCE:-2000-01-01T00:00:00Z}
 UNTIL=${UNTIL:-2999-12-31T23:59:59Z}
-curl -s -G "$BASE/peekaboot/api/insights/data" --data-urlencode 'level=1' --data-urlencode 'view=full' \
+peekaboot_curl -G "$BASE/peekaboot/api/insights/data" --data-urlencode 'level=1' --data-urlencode 'view=full' \
   --data-urlencode "series=$SERIES" --data-urlencode "since=$SINCE" \
   | jq -r --arg series "$SERIES" --arg until "$UNTIL" '
       .timestamps as $at | .series[$series].stats.max as $max
@@ -45,7 +48,8 @@ Restarts and deployments are in the run history, newest first:
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
-curl -s "$BASE/peekaboot/api/lifecycle/runs" | jq '.runs[:3] | map({startedAt, running, uncleanExit, changed})'
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+peekaboot_curl "$BASE/peekaboot/api/lifecycle/runs" | jq '.runs[:3] | map({startedAt, running, uncleanExit, changed})'
 ```
 
 `uncleanExit: true` means that run recorded no stop, as after a crash or a kill. `changed`

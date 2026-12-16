@@ -2,16 +2,40 @@
 # Starts the test app, runs every bash block of SKILL.md and references/*.md against it before
 # any traffic and again after it, and holds each run to tests/recipes/expected/.
 #
-#   check.sh <test-app.jar>
+#   check.sh <test-app.jar> [open|guarded]
+#
+# In guarded mode the app starts with Peekaboot's guard armed, and every block gets credentials.
 set -euo pipefail
 
-jar=${1:?usage: check.sh <test-app.jar>}
+usage='usage: check.sh <test-app.jar> [open|guarded]'
+jar=${1:?$usage}
+mode=${2:-open}
+case "$mode" in
+  open | guarded) ;;
+  *)
+    echo "$usage" >&2
+    exit 2
+    ;;
+esac
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 skill="$repo/skills/peekaboot"
 expected="$repo/tests/recipes/expected"
 readonly PORT=8090
 # The test app serves under a context path, so every block proves it builds its URLs from BASE.
 export BASE="http://localhost:$PORT/shop"
+
+# The array stays empty in open mode, so check.sh's own Peekaboot calls take no credentials there.
+peekaboot_auth=()
+app_command=(java -jar "$jar")
+if [ "$mode" = guarded ]; then
+  export PEEKABOOT_USER=agent
+  PEEKABOOT_PASSWORD=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+  export PEEKABOOT_PASSWORD
+  peekaboot_auth=(-u "$PEEKABOOT_USER:$PEEKABOOT_PASSWORD")
+  app_command=(env "PEEKABOOT_SECURITY_PASSWORD=$PEEKABOOT_PASSWORD" "${app_command[@]}" --peekaboot.security.enabled=true --peekaboot.security.username=agent)
+else
+  unset PEEKABOOT_USER PEEKABOOT_PASSWORD
+fi
 
 shopt -s nullglob
 files=("$skill/SKILL.md" "$skill"/references/*.md)
@@ -50,7 +74,7 @@ if [ "$port_probe" -ne 7 ]; then
 fi
 
 work=$(mktemp -d)
-java -jar "$jar" > "$work/app.log" 2>&1 &
+"${app_command[@]}" > "$work/app.log" 2>&1 &
 app=$!
 startup=
 
@@ -71,7 +95,7 @@ trap on_exit EXIT
 
 # curl's retry is the wait for startup. It asks again once a second while the port refuses.
 curl -s -o /dev/null -w '%{http_code}' --retry 90 --retry-connrefused --retry-delay 1 \
-  "$BASE/peekaboot/api" > "$work/startup-status" &
+  "${peekaboot_auth[@]}" "$BASE/peekaboot/api" > "$work/startup-status" &
 startup=$!
 # Returns when curl is done or java has exited, whichever comes first.
 wait -n "$startup" "$app" || true
@@ -84,6 +108,14 @@ status=$(< "$work/startup-status")
 if [ "$status" = 000 ]; then
   echo "GET $BASE/peekaboot/api never answered" >&2
   exit 1
+fi
+# Without this, a guard that never armed would let the guarded pass prove nothing.
+if [ "$mode" = guarded ]; then
+  anonymous=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$BASE/peekaboot/api") || true
+  if [ "$anonymous" != 401 ]; then
+    echo "GET $BASE/peekaboot/api without credentials answered $anonymous, expected 401" >&2
+    exit 1
+  fi
 fi
 if [ "$status" != 200 ]; then
   echo "GET $BASE/peekaboot/api answered $status; the test app needs a Peekaboot that serves the agent API" >&2
@@ -107,7 +139,7 @@ unset REQUEST
 # Reads the insights stream until it has sent <count> events whose data starts with the prefix.
 wait_for_events() {
   local want=$1 prefix=$2 what=$3 seconds=$4 seen=0 line stream
-  exec 3< <(curl -sN --max-time "$seconds" "$BASE/peekaboot/api/insights/stream")
+  exec 3< <(curl -sN --max-time "$seconds" "${peekaboot_auth[@]}" "$BASE/peekaboot/api/insights/stream")
   stream=$!
   while [ "$seen" -lt "$want" ] && IFS= read -r line <&3; do
     # Spring 7.1 writes "data: {" where 7.0 wrote "data:{". Both are valid SSE.
@@ -149,13 +181,19 @@ wait_for_events 2 'data:{"level":1,' 'level-1 rollups' 180
 
 run_all populated
 
+# A stale credential pair in the environment must not break a block against an open Peekaboot.
+if [ "$mode" = open ]; then
+  PEEKABOOT_USER=stale PEEKABOOT_PASSWORD=stale \
+    "$repo/tests/recipes/run.sh" "$skill/SKILL.md" "$(expectations_for "$skill/SKILL.md" populated)"
+fi
+
 # log-search.populated forbids the app's "sync skipped" WARN on the pages its recipe reads with
 # q=timeout. That proves the q filter only while the same two pages without q hold that line.
-unfiltered=$(curl -s --max-time 10 -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN')
+unfiltered=$(curl -s --max-time 10 "${peekaboot_auth[@]}" -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN')
 cursor=$(jq -r '.next // empty' <<< "$unfiltered")
 messages=$(jq -r '.logs[].message' <<< "$unfiltered")
 if [ -n "$cursor" ]; then
-  messages+=$'\n'$(curl -s --max-time 10 -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN' \
+  messages+=$'\n'$(curl -s --max-time 10 "${peekaboot_auth[@]}" -G "$BASE/peekaboot/api/logs" --data-urlencode 'level=WARN' \
     --data-urlencode "cursor=$cursor" | jq -r '.logs[].message')
 fi
 if ! grep -q '^Supplier feed sync skipped$' <<< "$messages"; then

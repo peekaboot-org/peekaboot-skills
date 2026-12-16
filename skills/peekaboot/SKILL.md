@@ -25,15 +25,16 @@ present, the startup log's `Peekaboot Dashboard:` line gives the URL; `BASE` is 
 does not mean Peekaboot is off. Ask the user when the application runs elsewhere or you cannot
 tell.
 
-Every block below sets `BASE` itself, because a shell may not keep variables between commands.
-Where the default is wrong, edit it in the block or start the command with
-`export BASE=http://localhost:9090/shop;`.
+Every block below sets `BASE` and defines any function it uses, such as `peekaboot_curl`,
+because a shell may not keep variables or functions between commands. Where the default is
+wrong, edit it in the block or start the command with `export BASE=http://localhost:9090/shop;`.
 
 ## Start here
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
-curl -fsS "$BASE/peekaboot/api" | jq -r '.endpoints[] | "\(.path)  \(.purpose)"'
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+peekaboot_curl "$BASE/peekaboot/api" | jq -r '.endpoints[] | "\(.path)  \(.purpose)"'
 ```
 
 It lists every endpoint with one line on what it is for. Each path already starts with the
@@ -51,19 +52,24 @@ that machine's `localhost`. Never change the application's Peekaboot settings to
 ## Authentication
 
 A local run needs no credentials. Where Peekaboot's guard is armed, the API answers `401` with
-a problem body, and every request needs HTTP Basic credentials. Add
-`-u "$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"` to each `curl`. Ask the user to export
+a problem body, and every request needs HTTP Basic credentials. Ask the user to export
 `PEEKABOOT_USER` and `PEEKABOOT_PASSWORD` in the environment your shell inherits, so the
-password never appears in a command or the transcript.
+password never appears in a command or the transcript. Every block sends them only to
+Peekaboot, never to the application's own endpoints.
 
 - Username: `peekaboot.security.username`, else the build's artifact id plus `-admin`, else
   `spring.application.name` plus `-admin`, else `peekaboot-admin`.
-- Password: only the user supplies it. They may have set `peekaboot.security.password` or the
-  environment variable `PEEKABOOT_SECURITY_PASSWORD`. Otherwise Peekaboot generated one and
-  printed it once, in the `Peekaboot Security` block of the start that created it.
+- Password: only the user supplies it. From 1.7.0 a deployment does not start without
+  `peekaboot.security.password` or the environment variable `PEEKABOOT_SECURITY_PASSWORD`, so the
+  user knows it. Peekaboot generates one only on a local run or in a test. It prints it once, in
+  the `Peekaboot Security` block of the start that created it, and later starts print
+  `Password: unchanged since <date>`. Before 1.7.0 a deployment could also generate one.
 
 Never print a password, write it into a file, or repeat it in a reply. Where the application's
 own Spring Security guards `/peekaboot/**` instead, send the credentials it expects.
+
+On a deployment, never send the application a request to reproduce a failure without the
+user's go. Read what Peekaboot already recorded.
 
 ## Masked values
 
@@ -77,8 +83,10 @@ use it, retry for it, or report it as empty. It can sit inside a longer string, 
 An endpoint refuses a parameter it does not take with a `400` whose `detail` lists the ones it
 does take. Read `detail` and correct the call. A typo never returns the unfiltered list.
 
-A jq error `Cannot iterate over null` means the call answered a problem body, such as this
-`400`, a `401`, a `403` or a `404`, so rerun the curl alone to read its status.
+A `curl: (22) The requested URL returned error: <status>` means the call answered a problem
+body. Rerun that call as `curl -sS` without `-f`, keeping its `-u`, to read its `detail`. A
+`curl: (47) Maximum (0) redirects followed` means something in front of Peekaboot redirected,
+such as the application's own login, so send the credentials it expects.
 
 ## Recipes
 

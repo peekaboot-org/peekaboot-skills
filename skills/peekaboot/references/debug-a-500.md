@@ -1,9 +1,11 @@
 # Debug a 500
 
 Every response from the application names its trace in a `Server-Timing` header. Set `REQUEST`
-to the path that failed, then read the trace's cause and its stack trace. The block sends a GET
-without a body, so for a failing POST, PUT or DELETE it traces a different request. Find those
-in the error digest below instead.
+to the path that failed, then read the trace's cause and its stack trace. The block sends the
+request again as a GET without a body. Do that only on a local run and for a request that
+changes nothing. On a deployment, or for a POST, PUT or DELETE, find the trace in the error
+digest below or the route's traces in [slow-or-failing-routes.md](slow-or-failing-routes.md), or
+ask the user first.
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
@@ -16,7 +18,7 @@ else
     echo 'No Server-Timing header, so Peekaboot did not trace this request.'
   else
     for i in 1 2 3 4 5 6 7 8 9 10; do
-      RESPONSE=$(curl -s -w '\n%{http_code}' "$BASE/peekaboot/api/traces/$T")
+      RESPONSE=$(curl -s -w '\n%{http_code}' ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$BASE/peekaboot/api/traces/$T")
       STATUS=${RESPONSE##*$'\n'} TRACE=${RESPONSE%$'\n'*}
       if [ "$STATUS" != 200 ] || [ "$(jq -r '.summary.complete' <<<"$TRACE")" = true ]; then break; fi
       [ "$i" = 10 ] || sleep 1
@@ -62,7 +64,8 @@ seen latest first:
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
-curl -s "$BASE/peekaboot/api/errors" | jq '.errors[:5] | map({type, route, count, lastMessage, lastTraceId, traceAvailable})'
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+peekaboot_curl "$BASE/peekaboot/api/errors" | jq '.errors[:5] | map({type, route, count, lastMessage, lastTraceId, traceAvailable})'
 ```
 
 `[]` means the traces showed no failure. Read a `lastTraceId` at

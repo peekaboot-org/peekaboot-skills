@@ -53,6 +53,9 @@ expect block-exits-nonzero 1 "" "exits-nonzero.md: block 1 exited 3
 --- output of block 1
 before" exits-nonzero.md any.expected
 
+expect later-block-fails 1 "first" "later-fails.md: block 2 exited 3
+--- output of block 2" later-fails.md any.expected
+
 expect block-writes-stderr 1 "" "writes-stderr.md: block 1 wrote to stderr
 oops
 --- output of block 1" writes-stderr.md any.expected

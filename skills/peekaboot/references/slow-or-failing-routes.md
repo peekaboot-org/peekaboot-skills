@@ -5,7 +5,8 @@ holds. The slowest first:
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
-curl -s "$BASE/peekaboot/api/routes" \
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+peekaboot_curl "$BASE/peekaboot/api/routes" \
   | jq '.routes | sort_by(-.p95Ms) | .[:5] | map({method, route, count, errorCount, p95Ms, latestSlowTraceId, latestErrorTraceId})'
 ```
 
@@ -18,9 +19,10 @@ as slow spans, slow queries and repeated queries:
 
 ```bash
 BASE=${BASE:-http://localhost:8080}
-T=$(curl -s "$BASE/peekaboot/api/routes" | jq -r '[.routes[] | select(.latestSlowTraceId)] | max_by(.p95Ms) | .latestSlowTraceId // empty')
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+T=$(peekaboot_curl "$BASE/peekaboot/api/routes" | jq -r '[.routes[] | select(.latestSlowTraceId)] | max_by(.p95Ms) | .latestSlowTraceId // empty')
 if [ -z "$T" ]; then echo 'No route has a slow trace.'
-else curl -s "$BASE/peekaboot/api/traces/$T" | jq '.summary | {durationMs, hotspots, issues: [.issues[] | {type, message}]}'; fi
+else peekaboot_curl "$BASE/peekaboot/api/traces/$T" | jq '.summary | {durationMs, hotspots, issues: [.issues[] | {type, message}]}'; fi
 ```
 
 From 1.7.0 an issue can also be `VALIDATION_FAILED` with severity `info` and unit `errors`. It marks

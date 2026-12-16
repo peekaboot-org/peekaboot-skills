@@ -9,6 +9,8 @@ routes, metrics and logs with `curl` and `jq`.
 
 - An application on Peekaboot 1.2.0 or later, the first version that serves `GET /peekaboot/api`.
 - `curl` and `jq` where the agent runs its commands.
+- Where Peekaboot's guard is on, `PEEKABOOT_USER` and `PEEKABOOT_PASSWORD` exported in the agent's
+  environment.
 - An agent that can reach the application. claude.ai and the Claude API run in sandboxes that
   cannot reach `localhost`, so this skill does not support them.
 
@@ -90,16 +92,23 @@ tests/plugin/run-test.sh codex
 .github/ci/check-codex-plugin.sh .
 tests/recipes/run-test.sh
 (cd test-app && ./mvnw --batch-mode package)
-tests/recipes/check.sh test-app/target/test-app.jar
+tests/recipes/check.sh test-app/target/test-app.jar open
+tests/recipes/check.sh test-app/target/test-app.jar guarded
 ```
 
-`tests/recipes/check.sh` needs port 8090 free and waits up to three and a half minutes for
-metric samples. It stops any one block after 300 seconds. The environment variable
-`RECIPE_BLOCK_TIMEOUT` sets another limit:
+`tests/recipes/check.sh` takes a mode, `open` by default. CI runs both. In `guarded` mode the test
+app starts with Peekaboot's guard armed, and check.sh exports `PEEKABOOT_USER=agent` and a random
+`PEEKABOOT_PASSWORD`, so every block must send them to Peekaboot. It needs port 8090 free and
+waits up to three and a half minutes for metric samples. It stops any one block after 300
+seconds. The environment variable `RECIPE_BLOCK_TIMEOUT` sets another limit:
 
 ```bash
-RECIPE_BLOCK_TIMEOUT=600 tests/recipes/check.sh test-app/target/test-app.jar
+RECIPE_BLOCK_TIMEOUT=600 tests/recipes/check.sh test-app/target/test-app.jar open
 ```
+
+The blocks run in bash. An agent runs them in the user's shell, and zsh, the macOS default, splits
+words differently, so `RECIPE_SHELL=zsh` runs them in zsh instead. `tests/recipes/run-test.sh` runs
+the guarded case in zsh when it is on your `PATH`.
 
 On a Mac, the scripts also need GNU `timeout`, bash 5.1 or newer for `wait -n`, and util-linux's
 `flock`, each on your `PATH` under that name. Homebrew has them as `coreutils`, `bash` and

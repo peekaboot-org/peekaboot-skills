@@ -1,0 +1,5 @@
+# The credentials reach Peekaboot and never the application.
+"complete": true
+"outcome": "ERROR"
+!^No Server-Timing header
+!^The trace read answered 401

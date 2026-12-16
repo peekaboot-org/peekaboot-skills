@@ -10,12 +10,15 @@
 # the longest recipe wait). A ```bash fence that is indented or carries text after bash fails the
 # run, since it would be skipped. HUP, INT or TERM stops the running block and the run, with exit
 # 130. A block's leftover children are stopped when it ends, and a block that ignores TERM gets
-# KILL 5 s later.
+# KILL 5 s later. A failing block's report goes to stderr, and the output of the blocks before it to
+# stdout. RECIPE_SHELL (default bash) names the shell that runs the blocks, since an agent
+# runs them in the user's.
 set -euo pipefail
 
 markdown=${1:?usage: run.sh <file.md> <expectations>}
 expectations=${2:?usage: run.sh <file.md> <expectations>}
 block_timeout=${RECIPE_BLOCK_TIMEOUT:-300}
+block_shell=${RECIPE_SHELL:-bash}
 
 for input in "$markdown" "$expectations"; do
   if [ ! -r "$input" ]; then
@@ -51,6 +54,7 @@ fail_block() {
   cat "$work/stderr" >&2
   echo "--- output of block $i" >&2
   cat "$work/stdout" >&2
+  head -c "$earlier_bytes" "$work/output"
   exit 1
 }
 
@@ -85,12 +89,13 @@ trap stop_run HUP INT TERM
 : > "$work/output"
 for i in $(seq "$count"); do
   status=0
-  timeout -k 5 "$block_timeout" bash "$work/block-$i.sh" \
+  timeout -k 5 "$block_timeout" "$block_shell" "$work/block-$i.sh" \
     < /dev/null > "$work/stdout" 2> "$work/stderr" &
   block_pid=$!
   wait "$block_pid" 2> /dev/null || status=$?
   sweep_block "$status"
   block_pid=
+  earlier_bytes=$(($(wc -c < "$work/output")))
   cat "$work/stdout" >> "$work/output"
   if [ "$status" -eq 124 ]; then
     fail_block "exited 124 (timeout's status; the limit is $block_timeout s)"

@@ -138,6 +138,14 @@ jobs:
 
   recipes:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        guard: [open, guarded]
+        shell: [bash]
+        include:
+          # zsh splits an unquoted expansion differently, and the macOS default shell is zsh.
+          - guard: guarded
+            shell: zsh
     # check.sh fails by itself within about 11 minutes, one block at run.sh's 300 s limit included,
     # and setup with a cold build adds 3. A shorter limit would cut off check.sh's own diagnostics.
     timeout-minutes: 20
@@ -155,6 +163,9 @@ jobs:
           cache: maven
           cache-dependency-path: test-app/pom.xml
 
+      - name: install-zsh
+        run: sudo apt-get install --yes zsh
+
       - name: runner-tests
         run: tests/recipes/run-test.sh
 
@@ -163,4 +174,7 @@ jobs:
         run: ./mvnw --batch-mode package
 
       - name: recipes
-        run: tests/recipes/check.sh test-app/target/test-app.jar
+        env:
+          GUARD: ${{ matrix.guard }}
+          RECIPE_SHELL: ${{ matrix.shell }}
+        run: tests/recipes/check.sh test-app/target/test-app.jar "$GUARD"
