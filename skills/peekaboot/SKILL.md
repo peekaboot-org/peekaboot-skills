@@ -11,8 +11,10 @@ Peekaboot runs inside a Spring Boot application and records its traces, logs and
 HTTP API under `/peekaboot/api` answers with Peekaboot's own judgement, such as a trace's cause,
 its issues and the routes that fail. Ask it before reading code or guessing.
 
-First check that `pom.xml`, `build.gradle` or `build.gradle.kts` has an `org.peekaboot`
-dependency. Without one, the application does not run Peekaboot, so stop using this skill.
+First check that the application runs Peekaboot. Either an `org.peekaboot` dependency is in the
+build file of any module (`pom.xml`, `build.gradle`, `build.gradle.kts`) or in
+`gradle/libs.versions.toml`, or, for an application that runs elsewhere, a
+`GET <its URL>/peekaboot/api` answers. Without either, stop using this skill.
 
 ## Find the base URL
 
