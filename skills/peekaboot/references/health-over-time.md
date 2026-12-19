@@ -54,3 +54,50 @@ peekaboot_curl "$BASE/peekaboot/api/lifecycle/runs" | jq '.runs[:3] | map({start
 
 `uncleanExit: true` means that run recorded no stop, as after a crash or a kill. `changed`
 lists which of `version`, `branch` and `commit` differ from the run before.
+
+## Calls to the health endpoint
+
+From 1.8.0 Peekaboot keeps the last 24 hours of calls to `/peekaboot/api/health`, up to 10,000,
+and drops them when the application restarts. Use them to see when health was asked for, how long
+the answer took and whether a check timed out. Only calls to `/peekaboot/api/health` are listed.
+The list is newest first. An older application answers 404 here and to every
+`/peekaboot/api/health/history` request below, whatever `BASE` is:
+
+```bash
+BASE=${BASE:-http://localhost:8080}
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+peekaboot_curl "$BASE/peekaboot/api/health/history" | jq -r '
+  if (.calls | length) == 0 then "No call to /peekaboot/api/health in the last 24 hours."
+  else .calls[:5] | map({start, durationMs, status, httpStatus, timedOut}) end'
+```
+
+`timedOut: true` means a check ran into the health deadline. Each call's `checks` lists every
+check that is not a group, with its own `status`, `durationMs` and `timedOut`, and names a check
+inside a group `group/check`. The checks of the slowest call of the last 24 hours, slowest first.
+A check without a `durationMs`, null when Boot's health setup is not auto-configured, comes last:
+
+```bash
+BASE=${BASE:-http://localhost:8080}
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+peekaboot_curl "$BASE/peekaboot/api/health/history?limit=10000" | jq -r '
+  if (.calls | length) == 0 then "No call to /peekaboot/api/health in the last 24 hours."
+  else .calls | max_by(.durationMs) | {id, durationMs, checks: (.checks | sort_by(.durationMs) | reverse | .[:3])} end'
+```
+
+The list leaves out each check's details, such as its error. Read them from that call by its
+`id`, here for the slowest check of the slowest call. A call without checks prints
+`Call <id> has no checks.`:
+
+```bash
+BASE=${BASE:-http://localhost:8080}
+peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
+SLOWEST=$(peekaboot_curl "$BASE/peekaboot/api/health/history?limit=10000" \
+  | jq -r '.calls | max_by(.durationMs) // empty | "\(.id) \(.checks | max_by(.durationMs).name // "")"')
+if [ -z "$SLOWEST" ]; then echo 'No call to /peekaboot/api/health in the last 24 hours.'
+else read -r ID CHECK <<< "$SLOWEST"
+  if [ -z "$CHECK" ]; then echo "Call $ID has no checks."
+  else peekaboot_curl "$BASE/peekaboot/api/health/history/$ID" | jq --arg check "$CHECK" \
+    '{check: $check} + (getpath($check | split("/") | map(["components", .]) | add) | {status, details})'
+  fi
+fi
+```

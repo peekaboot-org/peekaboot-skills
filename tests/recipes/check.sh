@@ -181,6 +181,12 @@ expect_status 200 /reports/monthly
 expect_status 200 /inventory/sync
 expect_status 404 /no-such-page
 expect_status 200 '/orders/new?quantity=many'
+# Peekaboot records only calls to its health endpoint, so health-over-time.populated needs one.
+health=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "${peekaboot_auth[@]}" "$BASE/peekaboot/api/health") || true
+if [ "$health" != 200 ]; then
+  echo "GET /peekaboot/api/health answered $health, expected 200" >&2
+  exit 1
+fi
 
 # Level 1 of the insights data takes a sample a minute. By the second rollup after the traffic,
 # a level-1 sample holds it and every span of it has been exported.

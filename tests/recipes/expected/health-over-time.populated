@@ -4,3 +4,12 @@
 "running": true
 # The per-sample max of one series at level 1, from stats.max beside the timestamps.
 ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z [0-9.]+$
+# check.sh calls /peekaboot/api/health once.
+"status": "UP"
+"httpStatus": 200
+"timedOut": false
+"durationMs": [0-9]+
+!^No call to
+# The slowest call's checks, slowest first, then the details of its slowest check.
+"name": "[A-Za-z]
+"check": "[A-Za-z]

@@ -4,3 +4,6 @@
 !"rule": "SERVER_ERRORS"
 "running": true
 "uncleanExit": false
+# No call to /peekaboot/api/health yet, and the history lists only calls to it.
+^No call to /peekaboot/api/health in the last 24 hours\.$
+!"httpStatus"
