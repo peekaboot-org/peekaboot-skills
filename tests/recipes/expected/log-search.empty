@@ -1,3 +1,6 @@
 # Before the traffic no WARN line mentions a timeout, so one page holds them all.
 ^That was the last page\.$
-!"message"
+!"message": ".*timeout
+# traced=false keeps the startup lines, which no trace holds.
+"message": "Started TestApplication in
+"traceId": null

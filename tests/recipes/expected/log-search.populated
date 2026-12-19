@@ -8,3 +8,6 @@
 # The app's own WARN without "timeout" stays out while the q filter holds. check.sh proves the
 # line is there without q.
 !"message": "Supplier feed sync skipped"
+# traced=false keeps the lines outside any trace, such as the app's own startup line.
+"message": "Started TestApplication in
+"traceId": null
