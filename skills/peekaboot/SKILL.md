@@ -46,7 +46,8 @@ curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWO
 
 It lists every endpoint with one line on what it is for. Each path already starts with the
 context path and servlet path, so put only scheme, host and port in front of it, never `BASE`.
-`/peekaboot/api/openapi.json` describes every parameter, response and problem body. A
+`/peekaboot/api/openapi.json` describes every parameter, response and problem body. The `sqlStudio`
+in `/peekaboot/api/features` is a dashboard tab outside this API, so never call its endpoints. A
 connection error means nothing answers at `BASE`. A `404` most often means `BASE` lacks the
 context path or servlet path. Otherwise Peekaboot is off there, or the application runs a
 Peekaboot older than this API. A `403` on a local run means Peekaboot took the request for one from another
