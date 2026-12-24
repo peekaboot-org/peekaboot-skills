@@ -65,7 +65,8 @@ password never appears in a command or the transcript. Every block sends them on
 Peekaboot, never to the application's own endpoints.
 
 - Username: `peekaboot.security.username`, else the build's artifact id plus `-admin`, else
-  `spring.application.name` plus `-admin`, else `peekaboot-admin`.
+  `spring.application.name` plus `-admin`, else `peekaboot-admin`. A derived name is lowercase, with
+  `-` for a space or special character.
 - Password: only the user supplies it. From 1.7.0 a deployment does not start without
   `peekaboot.security.password` or the environment variable `PEEKABOOT_SECURITY_PASSWORD`, so the
   user knows it. Peekaboot generates one only on a local run or in a test. It prints it once, in
