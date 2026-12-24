@@ -4,18 +4,14 @@ Peekaboot samples the application's metrics and keeps them at several levels. Le
 finest tick, each higher level a coarser window:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-peekaboot_curl "$BASE/peekaboot/api/insights/config" | jq '.levels'
+curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/insights/config" | jq '.levels'
 ```
 
 The data at a level summarises each metric over a window and names the problems it shows, such
 as CPU running high or connections waiting for the pool:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-peekaboot_curl -G "$BASE/peekaboot/api/insights/data" --data-urlencode 'level=1' | jq '{level, count, problems}'
+curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} -G "${BASE:-http://localhost:8080}/peekaboot/api/insights/data" --data-urlencode 'level=1' | jq '{level, count, problems}'
 ```
 
 `count` is the number of samples. Level 1 takes one a minute by default, so `count: 0` means the
@@ -31,25 +27,16 @@ with `timestamps` and holding null for a gap. Print one series' per-sample max b
 `UNTIL`, ISO-8601 instants in UTC, which the defaults below widen to everything:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
 SERIES=${SERIES:-cpu.process}
 SINCE=${SINCE:-2000-01-01T00:00:00Z}
 UNTIL=${UNTIL:-2999-12-31T23:59:59Z}
-peekaboot_curl -G "$BASE/peekaboot/api/insights/data" --data-urlencode 'level=1' --data-urlencode 'view=full' \
-  --data-urlencode "series=$SERIES" --data-urlencode "since=$SINCE" \
-  | jq -r --arg series "$SERIES" --arg until "$UNTIL" '
-      .timestamps as $at | .series[$series].stats.max as $max
-      | range($at | length) | select($at[.] <= ($until | fromdate) * 1000)
-      | "\($at[.] / 1000 | todate) \($max[.])"'
+curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} -G "${BASE:-http://localhost:8080}/peekaboot/api/insights/data" --data-urlencode 'level=1' --data-urlencode 'view=full' --data-urlencode "series=$SERIES" --data-urlencode "since=$SINCE" | jq -r --arg series "$SERIES" --arg until "$UNTIL" '.timestamps as $at | .series[$series].stats.max as $max | range($at | length) | select($at[.] <= ($until | fromdate) * 1000) | "\($at[.] / 1000 | todate) \($max[.])"'
 ```
 
 Restarts and deployments are in the run history, newest first:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-peekaboot_curl "$BASE/peekaboot/api/lifecycle/runs" | jq '.runs[:3] | map({startedAt, running, uncleanExit, changed})'
+curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/lifecycle/runs" | jq '.runs[:3] | map({startedAt, running, uncleanExit, changed})'
 ```
 
 `uncleanExit: true` means that run recorded no stop, as after a crash or a kill. `changed`
@@ -64,11 +51,7 @@ The list is newest first. An older application answers 404 here and to every
 `/peekaboot/api/health/history` request below, whatever `BASE` is:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-peekaboot_curl "$BASE/peekaboot/api/health/history" | jq -r '
-  if (.calls | length) == 0 then "No call to /peekaboot/api/health in the last 24 hours."
-  else .calls[:5] | map({start, durationMs, status, httpStatus, timedOut}) end'
+curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/health/history" | jq -r 'if (.calls | length) == 0 then "No call to /peekaboot/api/health in the last 24 hours." else .calls[:5] | map({start, durationMs, status, httpStatus, timedOut}) end'
 ```
 
 `timedOut: true` means a check ran into the health deadline. Each call's `checks` lists every
@@ -77,11 +60,7 @@ inside a group `group/check`. The checks of the slowest call of the last 24 hour
 A check without a `durationMs`, null when Boot's health setup is not auto-configured, comes last:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-peekaboot_curl "$BASE/peekaboot/api/health/history?limit=10000" | jq -r '
-  if (.calls | length) == 0 then "No call to /peekaboot/api/health in the last 24 hours."
-  else .calls | max_by(.durationMs) | {id, durationMs, checks: (.checks | sort_by(.durationMs) | reverse | .[:3])} end'
+curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/health/history?limit=10000" | jq -r 'if (.calls | length) == 0 then "No call to /peekaboot/api/health in the last 24 hours." else .calls | max_by(.durationMs) | {id, durationMs, checks: (.checks | sort_by(.durationMs) | reverse | .[:3])} end'
 ```
 
 The list leaves out each check's details, such as its error. Read them from that call by its
@@ -89,15 +68,11 @@ The list leaves out each check's details, such as its error. Read them from that
 `Call <id> has no checks.`:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-SLOWEST=$(peekaboot_curl "$BASE/peekaboot/api/health/history?limit=10000" \
-  | jq -r '.calls | max_by(.durationMs) // empty | "\(.id) \(.checks | max_by(.durationMs).name // "")"')
+SLOWEST=$(curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/health/history?limit=10000" | jq -r '.calls | max_by(.durationMs) // empty | "\(.id) \(.checks | max_by(.durationMs).name // "")"')
 if [ -z "$SLOWEST" ]; then echo 'No call to /peekaboot/api/health in the last 24 hours.'
 else read -r ID CHECK <<< "$SLOWEST"
   if [ -z "$CHECK" ]; then echo "Call $ID has no checks."
-  else peekaboot_curl "$BASE/peekaboot/api/health/history/$ID" | jq --arg check "$CHECK" \
-    '{check: $check} + (getpath($check | split("/") | map(["components", .]) | add) | {status, details})'
+  else curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/health/history/$ID" | jq --arg check "$CHECK" '{check: $check} + (getpath($check | split("/") | map(["components", .]) | add) | {status, details})'
   fi
 fi
 ```

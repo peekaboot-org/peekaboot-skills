@@ -4,11 +4,7 @@ The route list sums up requests, failures and latency per route over the traces 
 holds. The slowest first:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-peekaboot_curl "$BASE/peekaboot/api/routes" \
-  | jq '.routes | sort_by(-.p95Ms) | .[:5] | map({method, route, count, errorCount, p95Ms, latestSlowTraceId, latestErrorTraceId,
-      issueCounts: (.issueCounts | with_entries(select(.value > 0)))})'
+curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/routes" | jq '.routes | sort_by(-.p95Ms) | .[:5] | map({method, route, count, errorCount, p95Ms, latestSlowTraceId, latestErrorTraceId, issueCounts: (.issueCounts | with_entries(select(.value > 0)))})'
 ```
 
 `[]` means no request has been traced yet. Sort by `-.errorCount` to put the failing routes
@@ -20,23 +16,19 @@ spans that spent longest on their own work, and `summary.issues` every issue on 
 as slow spans, slow queries and repeated queries:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-T=$(peekaboot_curl "$BASE/peekaboot/api/routes" | jq -r '[.routes[] | select(.latestSlowTraceId)] | max_by(.p95Ms) | .latestSlowTraceId // empty')
+T=$(curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/routes" | jq -r '[.routes[] | select(.latestSlowTraceId)] | max_by(.p95Ms) | .latestSlowTraceId // empty')
 if [ -z "$T" ]; then echo 'No route has a slow trace.'
-else peekaboot_curl "$BASE/peekaboot/api/traces/$T" | jq '.summary | {durationMs, hotspots, issues: [.issues[] | {type, message}]}'; fi
+else curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/traces/$T" | jq '.summary | {durationMs, hotspots, issues: [.issues[] | {type, message}]}'; fi
 ```
 
 Print that trace's span tree, one line per span, with the statement of a database span under
 it. Set `T` to another trace id to read that trace instead:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-T=${T:-$(peekaboot_curl "$BASE/peekaboot/api/routes" | jq -r '[.routes[] | select(.latestSlowTraceId)] | max_by(.p95Ms) | .latestSlowTraceId // empty')}
+T=${T:-$(curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/routes" | jq -r '[.routes[] | select(.latestSlowTraceId)] | max_by(.p95Ms) | .latestSlowTraceId // empty')}
 if [ -z "$T" ]; then echo 'No trace to read. Set T to a trace id.'
 else
-  peekaboot_curl "$BASE/peekaboot/api/traces/$T" | jq -r '
+  curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/traces/$T" | jq -r '
     def show($depth): ("  " * $depth) as $pad
       | $pad + "\(.name) \(.durationMs) ms, self \(.selfMs) ms"
         + (if .status == "ERROR" then ", ERROR" else "" end)
@@ -47,7 +39,7 @@ else
              | if . > 0 then " (\(.) parameter set(s))" else "" end)),
         (.children[] | show($depth + 1));
     .data | (if .rootSpan then [.rootSpan] else .orphans end)[] | show(0)'
-  echo "Dashboard: $BASE/peekaboot/#traces/$T/spans"
+  echo "Dashboard: ${BASE:-http://localhost:8080}/peekaboot/#traces/$T/spans"
 fi
 ```
 
@@ -78,11 +70,8 @@ Read the traces of one route, newest first. The route must match the route list 
 how to find the trace of a POST or of a request on a deployment without sending it again:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
 ROUTE=${ROUTE:-/orders/{id}}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-TRACES=$(peekaboot_curl -G "$BASE/peekaboot/api/traces" --data-urlencode "route=$ROUTE" --data-urlencode 'limit=5' \
-  ${STATUS:+--data-urlencode} ${STATUS:+"statusCode=$STATUS"})
+TRACES=$(curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} -G "${BASE:-http://localhost:8080}/peekaboot/api/traces" --data-urlencode "route=$ROUTE" --data-urlencode 'limit=5' ${STATUS:+--data-urlencode} ${STATUS:+"statusCode=$STATUS"})
 if [ "$(jq '.traces | length' <<<"$TRACES")" = 0 ]; then echo "No trace of $ROUTE."
 else jq '.traces[].summary | {traceId, startTime, status: .request.statusCode, outcome, issues: [.issues[].type]}' <<<"$TRACES"; fi
 ```

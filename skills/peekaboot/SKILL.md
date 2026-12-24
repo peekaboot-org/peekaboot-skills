@@ -11,32 +11,37 @@ Peekaboot runs inside a Spring Boot application and records its traces, logs and
 HTTP API under `/peekaboot/api` answers with Peekaboot's own judgement, such as a trace's cause,
 its issues and the routes that fail. Ask it before reading code or guessing.
 
-First check that the application runs Peekaboot. Either an `org.peekaboot` dependency is in the
+First print the base URL your calls use:
+
+```bash
+echo "BASE=${BASE:-http://localhost:8080 (the default, BASE is not set)}"
+```
+
+Then check that the application runs Peekaboot. Either an `org.peekaboot` dependency is in the
 build file of any module (`pom.xml`, `build.gradle`, `build.gradle.kts`) or in
 `gradle/libs.versions.toml`, or, for an application that runs elsewhere, a
 `GET <its URL>/peekaboot/api` answers. Without either, stop using this skill.
 
 ## Find the base URL
 
-`BASE` is the application's scheme, host and port plus its context path, without
-`/peekaboot`. The port is `server.port`, 8080 when unset. The context path is
-`server.servlet.context-path`, and `spring.mvc.servlet.path` adds to it. Look in
+A `BASE` that is set is the application's URL, so use it. Otherwise find it: scheme, host and
+port plus the context path, without `/peekaboot`. The port is `server.port`, 8080 when unset. The
+context path is `server.servlet.context-path`, and `spring.mvc.servlet.path` adds to it. Look in
 `application.yml`, `application.properties`, the profile files and the run configuration. When
 present, the startup log's `Peekaboot Dashboard:` line gives the URL; `BASE` is that URL without
 `/peekaboot/`. The line needs Peekaboot's lifecycle feature and INFO logging, so a missing line
 does not mean Peekaboot is off. Ask the user when the application runs elsewhere or you cannot
 tell.
 
-Every block below sets `BASE` and defines any function it uses, such as `peekaboot_curl`,
-because a shell may not keep variables or functions between commands. Where the default is
-wrong, edit it in the block or start the command with `export BASE=http://localhost:9090/shop;`.
+Every call below takes its URL from `${BASE:-http://localhost:8080}`. Keep that form in the calls
+you write yourself, except before a path from the index below. Where the default is wrong, start
+each command with `export BASE=http://localhost:9090/shop;`, no trailing slash, because a shell may
+not keep variables between commands. Your answer and its dashboard links name the base URL your calls used.
 
 ## Start here
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-peekaboot_curl "$BASE/peekaboot/api" | jq -r '.endpoints[] | "\(.path)  \(.purpose)"'
+curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api" | jq -r '.endpoints[] | "\(.path)  \(.purpose)"'
 ```
 
 It lists every endpoint with one line on what it is for. Each path already starts with the

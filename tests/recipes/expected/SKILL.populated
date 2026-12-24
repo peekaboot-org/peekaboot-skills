@@ -1,3 +1,5 @@
+# The first block names the base URL the calls use.
+^BASE=http://localhost:8090/shop$
 # The index names every endpoint with its purpose, its paths under the context path.
 ^/shop/peekaboot/api/traces/\{traceId\}  R
 ^/shop/peekaboot/api/logs  Searches captured log lines

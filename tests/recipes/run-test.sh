@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Holds run.sh to its contract with the fixtures in fixtures/, then runs fake-api/run-test.sh.
+# Holds run.sh to its contract with the fixtures in fixtures/ and every recipe line to its own base
+# URL, then runs fake-api/run-test.sh.
 # Prints one line per case.
 set -euo pipefail
 if ! command -v flock > /dev/null; then
@@ -155,6 +156,46 @@ expect bad-forbidden-pattern 1 "" "bad-forbidden.expected: bad pattern !first(
 --- output of two-blocks.md
 first hello
 second unset" two-blocks.md bad-forbidden.expected
+
+# stray_lines <file.md...>: prints each line that loses the caller's base URL or credentials when an
+# agent copies it alone. In a bash block that is a BASE it sets or reads bare, a literal URL, a curl
+# without the default form, and a curl to Peekaboot without credentials. A curl that follows
+# redirects, or that fails on an error status but takes a redirect for a success, needs
+# --max-redirs 0. Outside the blocks only a bare BASE counts.
+stray_lines() {
+  awk '
+    FNR == 1 { inside = 0 }
+    /^```/ { inside = /^```bash$/; next }
+    {
+      rest = $0
+      gsub(/[$][{]BASE:-http:\/\/localhost:8080[^}]*[}]/, "", rest)
+      stray = rest ~ /[$][{]?BASE/
+      if (inside) {
+        curl = /curl /
+        follows = / (-[A-Za-z]*[fL][A-Za-z]*|--fail|--location) /
+        credentials = "${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+\"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD\"}"
+        stray = stray || rest ~ /(^|[[:space:];])BASE=/ || rest ~ /https?:/ || (curl && rest == $0) \
+          || (curl && /\/peekaboot\// && !index($0, credentials)) || (curl && follows && !/ --max-redirs 0 /)
+      }
+    }
+    stray { print }
+    { stray = 0 }
+  ' "$@"
+}
+
+# Every fixture line marked bad must come out, and no other.
+if [ "$(stray_lines stray-lines.md)" = "$(grep '# bad' stray-lines.md)" ]; then
+  pass finds-stray-lines
+else
+  fail finds-stray-lines "$(diff <(grep '# bad' stray-lines.md) <(stray_lines stray-lines.md))"
+fi
+
+stray=$(stray_lines "$here/../../skills/peekaboot/SKILL.md" "$here"/../../skills/peekaboot/references/*.md)
+if [ -z "$stray" ]; then
+  pass copied-line-keeps-base
+else
+  fail copied-line-keeps-base "$stray"
+fi
 
 # The recipes' own branching, against canned answers.
 "$here/fake-api/run-test.sh" || failures=$((failures + 1))

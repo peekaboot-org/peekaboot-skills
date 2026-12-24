@@ -8,17 +8,16 @@ digest below or the route's traces in [slow-or-failing-routes.md](slow-or-failin
 ask the user first.
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
 REQUEST=${REQUEST:-/orders/42}
-if ! HEADERS=$(curl -s -D - -o /dev/null "$BASE$REQUEST"); then
-  echo "Nothing answered at $BASE, so check BASE as SKILL.md describes."
+if ! HEADERS=$(curl -s -D - -o /dev/null "${BASE:-http://localhost:8080}$REQUEST"); then
+  echo "Nothing answered at ${BASE:-http://localhost:8080}, so check BASE as SKILL.md describes."
 else
   T=$(grep -i '^server-timing' <<<"$HEADERS" | sed -nE 's/.*00-([0-9a-f]{32})-.*/\1/p')
   if [ -z "$T" ]; then
     echo 'No Server-Timing header, so Peekaboot did not trace this request.'
   else
     for i in 1 2 3 4 5 6 7 8 9 10; do
-      RESPONSE=$(curl -s -w '\n%{http_code}' ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$BASE/peekaboot/api/traces/$T")
+      RESPONSE=$(curl -s -w '\n%{http_code}' ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/traces/$T")
       STATUS=${RESPONSE##*$'\n'} TRACE=${RESPONSE%$'\n'*}
       if [ "$STATUS" != 200 ] || [ "$(jq -r '.summary.complete' <<<"$TRACE")" = true ]; then break; fi
       [ "$i" = 10 ] || sleep 1
@@ -37,7 +36,7 @@ else
               then "The cause is an ERROR log line without a stack trace."
               else "The cause is the 5xx status the request answered with. No span recorded an exception."
               end)' <<<"$TRACE" ;;
-      000) echo "Nothing answered at $BASE when reading the trace." ;;
+      000) echo "Nothing answered at ${BASE:-http://localhost:8080} when reading the trace." ;;
       401) echo 'The trace read answered 401, so add credentials as Authentication in SKILL.md says.' ;;
       403) echo 'The trace read answered 403, so call Peekaboot from its own machine as SKILL.md says.' ;;
       404) echo "The trace read answered 404, so Peekaboot does not hold trace $T. Newer traces may have evicted it." ;;
@@ -76,10 +75,9 @@ For failures you did not trigger yourself, the error digest lists every one the 
 seen latest first:
 
 ```bash
-BASE=${BASE:-http://localhost:8080}
-peekaboot_curl() { curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "$@"; }
-peekaboot_curl "$BASE/peekaboot/api/errors" | jq '.errors[:5] | map({type, route, count, lastMessage, lastTraceId, traceAvailable})'
+curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/errors" | jq '.errors[:5] | map({type, route, count, lastMessage, lastTraceId, traceAvailable})'
 ```
 
 `[]` means the traces showed no failure. Read a `lastTraceId` at
-`$BASE/peekaboot/api/traces/<lastTraceId>` while its `traceAvailable` is `true`.
+`${BASE:-http://localhost:8080}/peekaboot/api/traces/<lastTraceId>` while its `traceAvailable` is
+`true`.
