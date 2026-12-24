@@ -1,0 +1,10 @@
+# The GETs that answered 200 keep their own pair beside a slower 500 and a slower POST.
+"traces": 3,
+"durationMs": 1100,
+"durationMs": 12,
+!"durationMs": 400,
+"durationMs": 3000,
+"durationMs": 2000,
+"method": "POST"
+"status": 500
+"path": "/shop/orders/42"

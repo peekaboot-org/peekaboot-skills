@@ -97,10 +97,13 @@ such as the application's own login, so send the credentials it expects.
 
 ## Recipes
 
+Never explain a slow route or judge a cache from slow traces alone. Compare a slow and a fast trace
+of that route first, as the slow-routes reference shows.
+
 Each reference sets its own variables and says what an empty answer means. Run each block as
 one command.
 
 - A request fails, answers 4xx or 500: [references/debug-a-500.md](references/debug-a-500.md)
-- Something is slow, you need the routes that fail most, or a trace's span tree and its SQL: [references/slow-or-failing-routes.md](references/slow-or-failing-routes.md)
+- Something is slow, you want to know whether a cache works, you need the routes that fail most, or a trace's span tree and its SQL: [references/slow-or-failing-routes.md](references/slow-or-failing-routes.md)
 - CPU, memory, pool or error rate over time, restarts and deployments, calls to the health endpoint: [references/health-over-time.md](references/health-over-time.md)
 - Find log lines by level, text, logger, trace or whether a request or job wrote them: [references/log-search.md](references/log-search.md)

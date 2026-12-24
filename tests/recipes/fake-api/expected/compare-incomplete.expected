@@ -1,0 +1,6 @@
+# A trace whose spans are still arriving has no duration to compare yet.
+"traces": 2,
+"durationMs": 1300,
+"durationMs": 13,
+!"durationMs": 9000,
+!"durationMs": 1,

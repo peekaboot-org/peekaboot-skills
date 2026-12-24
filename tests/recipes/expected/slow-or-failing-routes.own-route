@@ -1,3 +1,8 @@
 # The traces of the route the caller named.
 "status": 200
 !^No trace of
+# Its cold request is the slow trace, the warm one the fast trace.
+^    "traces": 2,$
+"path": "/shop/reports/monthly"
+"durationMs": 1[0-9]{3},$
+"durationMs": [0-9]{1,2},$

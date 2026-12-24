@@ -5,3 +5,5 @@
 ^No trace of /orders/\{id\}\.$
 # The span tree of a trace nothing has made.
 ^No trace to read\.
+# Nothing to compare yet.
+!"traces":

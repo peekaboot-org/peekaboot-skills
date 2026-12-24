@@ -178,6 +178,7 @@ expect_status 500 /orders/42
 expect_status 500 /orders/42
 expect_status 500 /orders/42
 expect_status 200 /reports/monthly
+expect_status 200 /reports/monthly
 expect_status 200 /inventory/sync
 expect_status 404 /no-such-page
 expect_status 200 '/orders/new?quantity=many'

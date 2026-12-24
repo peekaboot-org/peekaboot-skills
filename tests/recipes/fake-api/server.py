@@ -52,6 +52,23 @@ TRACES = {
     "request-succeeded": trace(None, span("a"), status=200),
 }
 TRACES["guarded"] = TRACES["errors-redirect"] = TRACES["cause-logged-with-stack"]
+
+
+def row(trace_id, duration, method="GET", status=200, complete=True):
+    return {"summary": {
+        "traceId": trace_id, "startTime": "2026-12-24T08:00:00Z", "durationMs": duration, "complete": complete,
+        "outcome": "ERROR" if status >= 500 else "OK", "issues": [], "hotspots": [],
+        "request": {"method": method, "route": "/orders/{id}", "path": "/shop/orders/42", "statusCode": status},
+    }}
+
+
+# The trace lists the compare-* cases answer. Every duration is its own, so an expectation names a row.
+TRACE_LISTS = {
+    "compare-mixed": [row("a", 3000, status=500), row("b", 2000, "POST"), row("c", 1100), row("d", 400),
+                      row("e", 12)],
+    "compare-single": [row("a", 1200)],
+    "compare-incomplete": [row("a", 9000, complete=False), row("b", 1300), row("c", 13), row("d", 1, complete=False)],
+}
 # run-test.sh exports these for the guarded cases.
 CREDENTIALS = "Basic " + base64.b64encode(b"agent:p@ss word$:x").decode()
 STATUSES = {"trace-read-401": 401, "trace-read-403": 403, "trace-read-404": 404, "trace-read-other-status": 503}
@@ -74,6 +91,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             status = STATUSES.get(case, 200)
             self.reply(status, TRACES[case] if status == 200 else {"status": status})
+        elif path.startswith("peekaboot/api/traces?"):
+            self.reply(200, {"traces": TRACE_LISTS[case]})
+        elif path.startswith("peekaboot/api/routes"):
+            self.reply(200, {"routes": []})
         elif path.startswith("peekaboot/api/errors"):
             self.reply(200, {"errors": []})
         elif case == "guarded" and authorization:

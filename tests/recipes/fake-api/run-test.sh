@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Runs debug-a-500.md through run.sh against server.py's canned answers, one case per file in
-# expected/, so each of the recipe's branches is held to its own output. Prints one line per case.
+# Runs debug-a-500.md, or slow-or-failing-routes.md for a compare-* case, through run.sh against
+# server.py's canned answers, one case per file in expected/, so each of the recipes' branches is held
+# to its own output. Prints one line per case.
 set -euo pipefail
-# The block falls back to its own REQUEST only when the caller has none.
-unset REQUEST
+# The blocks fall back to their own values only when the caller has none.
+unset REQUEST ROUTE STATUS T
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-reference="$here/../../../skills/peekaboot/references/debug-a-500.md"
+references="$here/../../../skills/peekaboot/references"
 work=$(mktemp -d)
 server=
 stop_server() {
@@ -53,7 +54,7 @@ fi
 # run_case <expectations file> <shell>: runs the recipe's blocks in that shell against the case's
 # canned answers and prints one line.
 run_case() {
-  local expectations=$1 shell=$2 name kind label base status=0 problem
+  local expectations=$1 shell=$2 name kind label base reference status=0 problem
   name=$(basename "$expectations")
   kind=${name##*.}
   name=${name%.*}
@@ -64,6 +65,10 @@ run_case() {
   else
     unset PEEKABOOT_USER PEEKABOOT_PASSWORD
   fi
+  case "$name" in
+    compare-*) reference=$references/slow-or-failing-routes.md ;;
+    *) reference=$references/debug-a-500.md ;;
+  esac
   # Nothing listens on port 1.
   if [ "$name" = refused-connection ]; then
     base=http://127.0.0.1:1

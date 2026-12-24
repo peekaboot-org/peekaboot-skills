@@ -46,6 +46,22 @@ fi
 Add `?span=<spanId>` to the dashboard link to open the trace on that span (Peekaboot 1.7.0 and
 later), and give the user that link.
 
+Before you say why a route is slow, or anything about a cache, compare its slowest and
+its fastest trace, which the block prints per method and status. Set `ROUTE` as the route list prints
+it:
+
+```bash
+ROUTE=${ROUTE:-"/orders/{id}"}
+curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} -G "${BASE:-http://localhost:8080}/peekaboot/api/traces" --data-urlencode "route=$ROUTE" --data-urlencode 'limit=10000' | jq 'def row: {traceId, startTime, durationMs, path: .request.path, hotspots}; [.traces[].summary | select(.complete)] | group_by([.request.method, .request.statusCode]) | map({method: .[0].request.method, status: .[0].request.statusCode, traces: length, slow: (max_by(.durationMs) | row), fast: (min_by(.durationMs) | row)}) | sort_by(-.traces)'
+```
+
+`[]` means the route has no finished trace. Print the span trees of a pair with the block above, `T`
+set to each `traceId`, and explain the route by what differs. When `traces` is 1 or both took about
+as long, these traces cannot tell whether a cache works, so claim nothing about it. On a local run,
+repeat a GET that changes nothing with the same `path`, since another id stays cold, and compare
+again. `path` starts with the context path, so put only scheme, host and port in front of it. It
+leaves out the query string.
+
 A JDBC `connection` span's `selfMs` is its wait for the pool plus the time after its last commit
 or rollback. The work inside the transaction, apart from its statements, counts for the span that
 held the connection, so that span carries the hotspot. This holds from 1.7.0. Before it, a `connection` span counted the
