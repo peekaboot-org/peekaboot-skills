@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs debug-a-500.md, or slow-or-failing-routes.md for a compare-* or the span-tree case, through
-# run.sh against server.py's canned answers, one case per file in expected/, so each of the recipes'
-# branches is held to its own output. Prints one line per case.
+# Runs the recipe a case is about, debug-a-500.md unless run_case names another, through run.sh
+# against server.py's canned answers, one case per file in expected/, so each of the recipes' branches
+# is held to its own output. Prints one line per case.
 set -euo pipefail
 # The blocks fall back to their own values only when the caller has none.
 unset REQUEST ROUTE STATUS T
@@ -67,6 +67,7 @@ run_case() {
   fi
   case "$name" in
     compare-* | span-tree) reference=$references/slow-or-failing-routes.md ;;
+    logs-*) reference=$references/log-search.md ;;
     *) reference=$references/debug-a-500.md ;;
   esac
   # Nothing listens on port 1.

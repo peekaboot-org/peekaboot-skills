@@ -118,6 +118,9 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200, {"traces": TRACE_LISTS[case]})
         elif path.startswith("peekaboot/api/routes"):
             self.reply(200, {"routes": ROUTES.get(case, [])})
+        elif path.startswith("peekaboot/api/logs"):
+            # One request reads a limited number of lines, so a page can be empty and still have a next.
+            self.reply(200, {"logs": [], "next": "older" if case == "logs-empty-page" else None})
         elif path.startswith("peekaboot/api/errors"):
             self.reply(200, {"errors": []})
         elif case == "guarded" and authorization:

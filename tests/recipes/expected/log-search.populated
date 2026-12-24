@@ -1,4 +1,5 @@
 "level": "WARN"
+^Older lines are on the next page\.$
 "logger": "com\.example\.shop\.InventoryController"
 "message": "Supplier [0-9]+ sync timeout"
 "traceId": "[0-9a-f]{32}"
