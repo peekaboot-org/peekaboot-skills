@@ -69,6 +69,29 @@ TRACE_LISTS = {
     "compare-single": [row("a", 1200)],
     "compare-incomplete": [row("a", 9000, complete=False), row("b", 1300), row("c", 13), row("d", 1, complete=False)],
 }
+
+
+def query(span_id, text, incomplete=None):
+    statement = {"text": text, "parameters": [["1"]], "omittedParameterSets": 0}
+    # A Peekaboot older than 1.8.0 sends no such key.
+    if incomplete is not None:
+        statement["incomplete"] = incomplete
+    return {"spanId": span_id, "name": "query", "durationMs": 1, "selfMs": 1, "status": "OK", "issues": [],
+            "children": [], "statement": statement}
+
+
+# The trace the slowest route of the span-tree case leads to.
+SLOW_TRACE = {
+    "summary": {"durationMs": 1100, "hotspots": [], "issues": []},
+    "data": {"rootSpan": {"spanId": "a", "name": "http get /orders/{id}", "durationMs": 1100, "selfMs": 1097,
+                          "status": "OK", "issues": [], "statement": None, "children": [
+                              query("b", "select whole", False), query("c", "select cut", True),
+                              query("d", "select older")]}, "orphans": []},
+}
+TRACE_LISTS["span-tree"] = []
+TRACES["span-tree"] = SLOW_TRACE
+ROUTES = {"span-tree": [{"method": "GET", "route": "/orders/{id}", "count": 1, "errorCount": 0, "p95Ms": 1100,
+                         "latestSlowTraceId": TRACE_ID, "latestErrorTraceId": None, "issueCounts": {}}]}
 # run-test.sh exports these for the guarded cases.
 CREDENTIALS = "Basic " + base64.b64encode(b"agent:p@ss word$:x").decode()
 STATUSES = {"trace-read-401": 401, "trace-read-403": 403, "trace-read-404": 404, "trace-read-other-status": 503}
@@ -94,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("peekaboot/api/traces?"):
             self.reply(200, {"traces": TRACE_LISTS[case]})
         elif path.startswith("peekaboot/api/routes"):
-            self.reply(200, {"routes": []})
+            self.reply(200, {"routes": ROUTES.get(case, [])})
         elif path.startswith("peekaboot/api/errors"):
             self.reply(200, {"errors": []})
         elif case == "guarded" and authorization:

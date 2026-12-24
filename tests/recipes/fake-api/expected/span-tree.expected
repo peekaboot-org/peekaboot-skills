@@ -1,0 +1,4 @@
+# Only the statement the API calls incomplete is marked so. An older application sends no such key.
+^    SQL: select whole \(1 parameter set\(s\)\)$
+^    SQL: select cut \(1 parameter set\(s\)\), incomplete$
+^    SQL: select older \(1 parameter set\(s\)\)$

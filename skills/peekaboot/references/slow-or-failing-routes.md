@@ -36,7 +36,8 @@ else
         + " span \(.spanId)",
         (select(.statement) | $pad + "  SQL: \(.statement.text)"
           + ((.statement.parameters | length) + .statement.omittedParameterSets
-             | if . > 0 then " (\(.) parameter set(s))" else "" end)),
+             | if . > 0 then " (\(.) parameter set(s))" else "" end)
+          + (if .statement.incomplete then ", incomplete" else "" end)),
         (.children[] | show($depth + 1));
     .data | (if .rootSpan then [.rootSpan] else .orphans end)[] | show(0)'
   echo "Dashboard: ${BASE:-http://localhost:8080}/peekaboot/#traces/$T/spans"
@@ -70,6 +71,12 @@ whole time it was held as its own.
 An empty `parameters` list on a deployment means bind values are off there, not that the
 statement had none. From 1.7.0 they are off on a deployment unless
 `peekaboot.tracing.bind-parameters.enabled=true`.
+
+From 1.8.0 `, incomplete` behind a statement, `incomplete: true` in the JSON, means a part of its SQL
+is missing, so never call it the whole statement. A comment behind a value in `parameters` means the
+value is not the plain literal the database got. `/* not a literal */` marks an object's text, such
+as an array's, and an offset such as `/* UTC+00:00 */` a time in another zone than the JVM's. Quote
+the value with its comment.
 
 A `?` in `text` is a placeholder or a literal Peekaboot masked, never the value. From 1.7.0
 every statement's literals read `?`.
