@@ -70,7 +70,7 @@ Read the traces of one route, newest first. The route must match the route list 
 how to find the trace of a POST or of a request on a deployment without sending it again:
 
 ```bash
-ROUTE=${ROUTE:-/orders/{id}}
+ROUTE=${ROUTE:-"/orders/{id}"}
 TRACES=$(curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} -G "${BASE:-http://localhost:8080}/peekaboot/api/traces" --data-urlencode "route=$ROUTE" --data-urlencode 'limit=5' ${STATUS:+--data-urlencode} ${STATUS:+"statusCode=$STATUS"})
 if [ "$(jq '.traces | length' <<<"$TRACES")" = 0 ]; then echo "No trace of $ROUTE."
 else jq '.traces[].summary | {traceId, startTime, status: .request.statusCode, outcome, issues: [.issues[].type]}' <<<"$TRACES"; fi
