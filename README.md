@@ -58,8 +58,9 @@ Marketplace installs follow the default branch, `main`.
 - Debug a failing request: the request's status, issues, cause and stack trace, and the error digest.
 - Find slow or failing routes: the route list, a route's traces, its slowest trace beside its
   fastest, and a slow trace's hotspots, issues and span tree with its SQL.
-- Read health over time: the problems the metric history shows, and restarts.
-- Search the logs: by level, text, logger or trace, page by page.
+- Read health over time: the problems the metric history shows, restarts, and the calls to the health
+  endpoint with their slowest checks.
+- Search the logs: by level, text, logger or trace, inside or outside a request or job, page by page.
 
 The recipes live in [skills/peekaboot/references/](skills/peekaboot/references/).
 
