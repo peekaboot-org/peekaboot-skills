@@ -84,6 +84,12 @@ every statement's literals read `?`.
 From 1.7.0 an issue can also be `VALIDATION_FAILED`, the visitor's mistake handled and never
 a failure. [debug-a-500.md](debug-a-500.md) describes it.
 
+From 1.8.0 an issue can also be `CONNECTION_HELD`, a JDBC connection the request held while it sat
+unused at a stretch, 100 ms by default (`peekaboot.tracing.held-connection-threshold`). No other
+request could use it meanwhile. `callSpanIds` names the calls that ran in that stretch. An outside
+call inside a `@Transactional` method is the usual cause, so move the call out of the transaction.
+With `spring.jpa.open-in-view=true` a repository read keeps its connection until the request ends.
+
 A trace is slow at 1000 ms by default (`peekaboot.tracing.slow-trace-threshold`,
 `slow-trace-threshold-ms` before 1.7.0). A failing route's `latestErrorTraceId` reads the same
 way; [debug-a-500.md](debug-a-500.md) covers its cause.
