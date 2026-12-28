@@ -17,8 +17,22 @@
 
     <properties>
         <java.version>25</java.version>
-        <peekaboot.version>1.7.0</peekaboot.version>
+        <!-- Until 1.8.0 is on Central: the recipes already describe its endpoints. -->
+        <peekaboot.version>1.7.1-SNAPSHOT</peekaboot.version>
     </properties>
+
+    <repositories>
+        <repository>
+            <id>central-snapshots</id>
+            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
 
     <dependencies>
         <dependency>
