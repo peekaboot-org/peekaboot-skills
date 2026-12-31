@@ -107,5 +107,6 @@ one command.
 
 - A request fails, answers 4xx or 500: [references/debug-a-500.md](references/debug-a-500.md)
 - Something is slow, you want to know whether a cache works, you need the routes that fail most, or a trace's span tree and its SQL: [references/slow-or-failing-routes.md](references/slow-or-failing-routes.md)
+- The systems the app talks to, with calls, errors and p95 and the trace query behind each number: `GET /peekaboot/api/systems` (Peekaboot 1.8 and later). Each row's `traffic.traces` holds the query parameters for `/peekaboot/api/traces` that list the stored traces behind its numbers, and `traffic.failedTraces` those holding a failed call. The `system` filter of `/peekaboot/api/traces` takes a system's `name`.
 - CPU, memory, pool or error rate over time, restarts and deployments, calls to the health endpoint: [references/health-over-time.md](references/health-over-time.md)
 - Find log lines by level, text, logger, trace or whether a request or job wrote them: [references/log-search.md](references/log-search.md)

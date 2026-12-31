@@ -22,7 +22,9 @@ else curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_P
 ```
 
 Print that trace's span tree, one line per span, with the statement of a database span under
-it. Set `T` to another trace id to read that trace instead:
+it. A span's `label` reads like `http GET /persons/{id}`, and `→ <system>` names the system the
+span called, such as `orders-db` or `profile-service`. Peekaboot 1.7 and earlier send neither, so
+the line then shows the span's `name`. Set `T` to another trace id to read that trace instead:
 
 ```bash
 T=${T:-$(curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/routes" | jq -r '[.routes[] | select(.latestSlowTraceId)] | max_by(.p95Ms) | .latestSlowTraceId // empty')}
@@ -30,7 +32,9 @@ if [ -z "$T" ]; then echo 'No trace to read. Set T to a trace id.'
 else
   curl -fsS --location --max-redirs 0 ${PEEKABOOT_PASSWORD:+-u} ${PEEKABOOT_PASSWORD:+"$PEEKABOOT_USER:$PEEKABOOT_PASSWORD"} "${BASE:-http://localhost:8080}/peekaboot/api/traces/$T" | jq -r '
     def show($depth): ("  " * $depth) as $pad
-      | $pad + "\(.name) \(.durationMs) ms, self \(.selfMs) ms"
+      | $pad + "\(.label // .name)"
+        + (if .target then " → \(.target)" else "" end)
+        + " \(.durationMs) ms, self \(.selfMs) ms"
         + (if .status == "ERROR" then ", ERROR" else "" end)
         + (if (.issues | length) > 0 then " [\([.issues[].type] | unique | join(","))]" else "" end)
         + " span \(.spanId)",
